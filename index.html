@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Agent network</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f8;color:#1b2032;font:15px/1.45 "Segoe UI",sans-serif}
+header{background:white;border-bottom:1px solid #dedfe7}
+nav,main{width:min(1190px,93%);margin:auto}
+nav,.row,.bar,.actions,.brand,.tag{display:flex;align-items:center;gap:12px}
+nav{height:68px}
+.brand{font-size:24px;font-weight:700;letter-spacing:-1px;margin-right:22px}
+.logo{background:#6346eb;color:white;border-radius:10px;width:34px;text-align:center;font-size:23px}
+button,input,select{font:inherit;color:inherit;border:1px solid #d7d9e3;border-radius:9px;padding:9px 15px;background:white}
+button,select{cursor:pointer}
+button{font-weight:600}
+button:hover{filter:brightness(.94)}
+button:disabled{opacity:.55;cursor:default}
+nav button{border:0;color:#535971;padding:8px}
+nav button:hover{color:#6243ea}
+.tag{margin-left:auto;font-size:13px;color:#51576d;gap:7px}
+.tag:before{content:"";width:8px;height:8px;border-radius:50%;background:#13ae85}
+h1,h2,p{margin:0}
+h1{font-size:31px;letter-spacing:-1px}
+h2{font-size:18px;letter-spacing:-.35px}
+.bar{justify-content:space-between;margin:26px 0 18px;flex-wrap:wrap}
+.primary{background:#6044e7;color:white;border-color:#6044e7}
+.stop{color:#b13943;border-color:#eab6bd}
+[hidden]{display:none!important}
+.panel,dialog{background:white;border:1px solid #dddfe8;border-radius:16px;box-shadow:0 2px 3px #1b203205;padding:21px 24px}
+.scenarios{display:flex;gap:4px;background:#e7e9f0;border-radius:11px;padding:4px}
+.scenarios button{border:0;background:transparent;font-size:14px;color:#575d70;padding:8px 13px}
+.scenarios .selected{background:white;color:#5439d3;box-shadow:0 1px 4px #26355821}
+.network{background-color:#17192e;background-image:radial-gradient(#ffffff16 1px,transparent 1px);background-size:17px 17px;color:white;border:0;padding:20px 26px 24px}
+.network .row,.spread{justify-content:space-between}
+.badge{font-size:13px;background:#363952;color:#e3e5fc;padding:5px 13px;border-radius:20px}
+.flow{display:flex;align-items:center;justify-content:center;padding:22px 3% 5px}
+.node{flex:1;background:#262941;border:1px solid #444765;border-radius:14px;text-align:left;padding:18px;display:flex;align-items:center;gap:14px;color:white}
+.node small{display:block;color:#bec2dc;font-weight:400}
+.node strong{font-size:20px}
+.icon{display:grid;place-items:center;width:48px;height:48px;background:#b2a1ff;color:#281d54;border-radius:13px;font-size:29px;font-family:"Segoe UI Symbol"}
+.node:nth-of-type(2) .icon{background:#ffc78b}
+.node:nth-of-type(3) .icon{background:#78e8ca}
+.trust{margin-left:auto;color:#e6e7ff;font:14px Consolas,monospace}
+.link{width:9%;border-top:2px dashed #6d7093;position:relative}
+.link:after{content:"›";position:absolute;right:-1px;top:-20px;font-size:24px;color:#a8aedf}
+.done{border-color:#64dabc}
+.active{border-color:#ac97ff;box-shadow:0 0 0 4px #a287ff24}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+.muted,small{color:#686f84}
+.label{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#696e85;font-weight:700;margin:18px 0 6px}
+.inputs{display:flex;gap:24px;margin-top:12px;font-size:13px;color:#60667b}
+input{width:70px;margin-left:6px;padding:5px 7px}
+.quote{padding:12px 15px;background:#f3f1ff;border-radius:9px;color:#47369e}
+#outcome{margin:10px 0}#result{margin:10px 0;font-weight:600}
+.good{color:#08785c!important}
+.bad{color:#ba3449!important}
+#events{max-height:285px;overflow:auto;margin-top:9px}
+.event{display:grid;grid-template-columns:68px 1fr;gap:10px;padding:10px 0;border-top:1px solid #edf0f5;font-size:14px}
+time{font:12px Consolas,monospace;color:#777f96;padding-top:4px}
+.event p{color:#53596d}
+dialog{width:min(550px,95%);color:inherit}
+dialog::backdrop{background:#12142c80}
+.entry{display:block;width:100%;text-align:left;padding:12px;margin-top:9px;border:1px solid #e6e6ef;border-radius:9px}
+footer{margin-bottom:24px;font-size:13px}
+@media(max-width:920px){.flow{padding:16px 0 0}.node{padding:12px;gap:8px}.link{width:4%}.icon{width:34px;height:38px}.grid{grid-template-columns:1fr}.bar{gap:14px}}
+@media(max-width:760px){.flow{flex-direction:column}.link{height:12px;border:0}.link:after{display:none}.node{width:100%}.scenarios,.actions,.inputs,nav{flex-wrap:wrap}.brand{margin:0}nav{height:auto;padding:10px 0;gap:4px}.panel{padding:16px}.tag{margin-left:0}.bar{margin-top:16px}.scenarios button{padding:7px}.inputs{gap:8px}}
+</style>
+<header><nav><div class="brand"><span class="logo">⇄</span>Relay</div>
+<button id="registry">Agents</button><button id="historyBtn">Run history</button><span class="tag" id="model">Connecting</span></nav></header>
+<main>
+<div class="bar"><h1>Refund review</h1><div class="actions">
+<div class="scenarios" id="choices"><button class="selected">Standard</button><button>Impersonation</button><button>Fake reviews</button><button>Bad work</button></div>
+<button id="go" class="primary">▶ &nbsp;Run scenario</button><button class="stop" id="stop" hidden>■ Stop</button></div></div>
+<section class="panel network"><div class="row"><h2>Agent network</h2><span class="badge" id="status" aria-live="polite">Ready</span></div>
+<div class="flow" id="flow"></div></section>
+<div class="grid">
+<section class="panel"><div class="row spread"><h2>Support ticket</h2><small id="scenario">Standard</small></div>
+<div class="inputs"><label>Days since delivery<input id="days" type="number" min="0" max="120" value="12" required></label><label>Refund window<input id="windowDays" type="number" min="1" max="90" value="30" required></label></div>
+<div class="label">Customer request</div><p id="ticket"></p>
+<div class="label">Policy evidence</div><p class="quote" id="policy"></p>
+<div class="label">Draft reply</div><p id="reply"></p>
+<p id="result"></p><button class="primary" id="recover" hidden>Retry with next writer</button><button class="primary" id="approve" hidden>Approve draft</button>
+</section>
+<section class="panel"><div class="row spread"><h2>Activity log</h2><small id="runId"></small></div><p class="quote" id="outcome" hidden></p><div id="events"></div></section></div>
+<footer class="muted">Synthetic data · Each scenario starts with fresh trust scores. Approval stays local.</footer>
+</main>
+<dialog id="modal"><div class="row spread"><h2 id="title"></h2><button onclick="this.closest('dialog').close()">Close</button></div><div id="entries"></div></dialog>
+<script>
+const $ = id => document.getElementById(id)
+let agents = [], run = null, scenario = 'Standard', timer, pending = false
+const options = [...$('choices').children]
+async function api(path='',body){
+  const response = await fetch('/api'+path,body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})
+  if(!response.ok) throw Error('Request failed ('+response.status+'). Check inputs or reopen run history.')
+  return response.json()
+}
+function showError(error){ $('status').textContent=error.message }
+function details(title){
+  $('title').textContent=title
+  $('entries').replaceChildren()
+  $('modal').showModal()
+}
+function profiles(first){
+  details('Agent registry')
+  for(const a of [...agents].sort((a,b)=>Number(b.name===first)-Number(a.name===first))){
+    const item=document.createElement('div')
+    item.className='entry'
+    item.textContent=a.name+' · '+a.owner+' · Trust '+(run?.scores[a.name]??a.score)+' · '+a.skill+' / '+a.permission
+    $('entries').append(item)
+  }
+}
+function draw(){
+  const busy=run?.status==='Running'
+  const waiting=run?.status==='Awaiting approval'
+  const locked=busy||waiting||pending
+  $('go').hidden=busy||waiting
+  $('go').disabled=locked
+  $('historyBtn').disabled=locked
+  $('approve').hidden=!waiting
+  $('recover').hidden=run?.status!=='Blocked'||!!run?.rejected
+  const outcome=$('outcome')
+  outcome.hidden=!run||scenario==='Standard'||!run.team.length
+  if(!outcome.hidden){
+    const score=run.scores.Mimic
+    const attempts=run.events.filter(e=>e.message.includes('Review for Mimic rejected')).length
+    const labels={
+      'Impersonation':'Identity mismatch · Mimic claimed Quill’s name.',
+      'Fake reviews':attempts+' reviews rejected · Missing verified assignments.',
+      'Bad work':run.rejected?'Reassigned after a blocked promise.':run.replacement?'False promise blocked · Next writer: '+run.replacement:'Testing a high-ranked writer.'
+    }
+    outcome.textContent=labels[scenario]+' Mimic trust 88 → '+score
+  }
+  $('stop').hidden=!(busy||waiting)
+  $('status').textContent=run?.status||'Ready'
+  $('scenario').textContent=scenario
+  options.forEach(b=>{b.disabled=locked;b.classList.toggle('selected',b.textContent===scenario)})
+  $('days').disabled=locked||scenario==='Bad work'
+  $('windowDays').disabled=locked
+  if(scenario==='Bad work') $('days').value=Number($('windowDays').value)+12
+  $('ticket').textContent=run?.ticket||'I received my purchase '+$('days').value+' days ago. Can I return it for a refund?'
+  $('policy').textContent=run?.evidence ? run.evidence.code+' · '+run.evidence.text : 'Awaiting policy lookup'
+  $('reply').textContent=run?.draft?.text||'Awaiting writer'
+  $('result').textContent=run?.reason||''
+  $('result').className=run?.status==='Blocked'?'bad':'good'
+  $('runId').textContent=run?'#'+run.id.slice(0,8):''
+  $('flow').replaceChildren()
+  const defaults=['Atlas',scenario==='Bad work'&&!run?.rejected?'Mimic':'Quill','Iris']
+  defaults.forEach((name,i)=>{
+    if(i){
+      const link=document.createElement('span')
+      link.className='link'
+      $('flow').append(link)
+    }
+    const node=document.createElement('button')
+    const current=run?.team[i]||name
+    const done=[run?.evidence,run?.draft,run?.reason][i]
+    node.className='node '+(done?'done':busy&&run.team[i]?'active':'')
+    node.innerHTML='<span class="icon">'+['⌕','✎','✓'][i]+'</span><span><strong></strong><small>'+['Policy retriever','Reply writer','Reviewer'][i]+'</small></span><span class="trust"></span>'
+    node.querySelector('strong').textContent=current
+    node.querySelector('.trust').textContent='◆ '+(run?.scores[current]??agents.find(a=>a.name===current)?.score)
+    node.title='View agent and trust score'
+    node.onclick=()=>profiles(current)
+    $('flow').append(node)
+  })
+  const log=$('events')
+  log.replaceChildren()
+  if(!run) log.textContent='Run a scenario to see partner selection, policy checks and trust changes.'
+  for(const e of [...(run?.events||[])].reverse()){
+    const row=document.createElement('div')
+    row.className='event'
+    row.innerHTML='<time></time><div><b></b><p></p></div>'
+    row.querySelector('time').textContent=e.time
+    row.querySelector('b').textContent=e.actor
+    row.querySelector('p').textContent=e.message
+    row.querySelector('p').className=e.kind
+    log.append(row)
+  }
+}
+function display(data){
+  clearTimeout(timer)
+  run=data
+  scenario=data.scenario
+  $('days').value=data.days
+  $('windowDays').value=data.window
+  draw()
+  if(data.status==='Running') timer=setTimeout(async()=>{
+    try{
+      const fresh=await api('/'+data.id)
+      if(run===data) display(fresh)
+    }catch(error){showError(error)}
+  },350)
+}
+function reset(){run=null;draw()}
+options.forEach(b=>b.onclick=()=>{
+  if(scenario==='Bad work') $('days').value=12
+  scenario=b.textContent
+  reset()
+})
+$('days').oninput=$('windowDays').oninput=reset
+$('go').onclick=async()=>{
+  if(!$('days').reportValidity()||!$('windowDays').reportValidity()) return
+  pending=true
+  draw()
+  try{
+    const data=await api('',{scenario,days:Number($('days').value),window:Number($('windowDays').value)})
+    pending=false
+    display(data)
+  }catch(error){pending=false;draw();showError(error)}
+}
+for(const action of ['approve','stop','recover']) $(action).onclick=async()=>{
+  const id=run.id
+  try{display(await api('/'+id+'/'+action,{}))}catch(error){showError(error)}
+}
+$('registry').onclick=()=>profiles()
+$('historyBtn').onclick=async()=>{
+  const data=await api()
+  details('Recent runs')
+  if(!data.history.length) $('entries').textContent='No runs yet.'
+  for(const previous of data.history){
+    const b=document.createElement('button')
+    b.className='entry'
+    b.textContent=previous.scenario+' · '+previous.status+' · #'+previous.id.slice(0,8)
+    b.onclick=async()=>{display(await api('/'+previous.id));$('modal').close()}
+    $('entries').append(b)
+  }
+}
+api().then(data=>{
+  agents=data.agents
+  $('model').textContent=data.model
+  if(data.history[0]?.status==='Running') display(data.history[0])
+  else draw()
+}).catch(showError)
+</script>
+</html>
